@@ -47,8 +47,17 @@ final class AnrWatchdog: @unchecked Sendable {
         guard running else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(intervalMs)) { [weak self] in
             guard let self, self.running else { return }
-            self.lastTickDate   = Date()
-            self.lastMainStack  = Thread.callStackSymbols.joined(separator: "\n")
+            self.lastTickDate  = Date()
+            // Thread.callStackSymbols performs full symbolication (dyld/dladdr lookups per
+            // frame), which is expensive enough to itself cause a visible main-thread stall when
+            // done unconditionally on every tick — this ran every second, forever, for every
+            // session, unlike the sampled SessionReplay path. callStackReturnAddresses is just
+            // raw pointer values with no resolution cost; symbolication is deferred to the
+            // consumer (paired with the already-persisted BinaryImages list), matching the same
+            // offline-symbolication pattern the crash/exception reporters already use.
+            self.lastMainStack = Thread.callStackReturnAddresses
+                .map { String(format: "0x%llx", $0.uint64Value) }
+                .joined(separator: "\n")
             self.scheduleMainTick()
         }
     }

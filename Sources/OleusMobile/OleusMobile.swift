@@ -117,6 +117,7 @@ public final class OleusMobile {
                 attrs["error_type"]    = "ANR"
                 attrs["error_message"] = "Main thread blocked for \(blockedForMs) ms"
                 attrs["error_stack"]   = stack
+                attrs["binary_images"] = BinaryImages.loadPersisted()
                 attrs["anr_duration_ms"] = String(blockedForMs)
                 queue.enqueue(OleusOTLP.Record(
                     timeMs: Date().timeIntervalSince1970 * 1000,
